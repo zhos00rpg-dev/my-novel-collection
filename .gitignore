@@ -1,0 +1,27 @@
+# Python & 爬蟲/翻譯工具 (僅保留於本地，不推送至 GitHub)
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+pipeline/
+pyproject.toml
+uv.lock
+ero-novel.bat
+
+# 小說原文與明文譯文 (僅保留於本地，不推送至 GitHub)
+novels/
+
+# Node / Next.js
+node_modules/
+web/.next/
+web/out/
+
+# Environment & Secrets
+.env
+.env.local
+.env.example
+
+# OS
+.DS_Store
+Thumbs.db

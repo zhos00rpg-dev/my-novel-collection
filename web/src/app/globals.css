@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+:root {
+  --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-serif: "Noto Serif TC", "PMingLiU", Georgia, serif;
+}
+
+body {
+  font-family: var(--font-sans);
+  margin: 0;
+}

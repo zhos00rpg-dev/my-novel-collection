@@ -398,38 +398,40 @@ export default function ReaderApp() {
               <p className={themeStyle.muted}>目前尚無小說資料。請先透過 pipeline 抓取與翻譯章節。</p>
             </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="flex flex-col gap-3">
               {filteredNovels.map((novel) => {
                 const translatedCount = novel.chapters.filter((c) => c.translated).length;
                 const lastRead = progressMap[novel.id];
                 return (
                   <div
                     key={novel.id}
-                    className={`flex flex-col justify-between rounded-2xl border p-5 transition hover:border-amber-500/60 ${themeStyle.border} ${themeStyle.card}`}
+                    className={`flex flex-col gap-4 rounded-2xl border p-5 transition hover:border-amber-500/60 sm:flex-row sm:items-center sm:justify-between ${themeStyle.border} ${themeStyle.card}`}
                   >
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <h2
                         onClick={() => navigate(novel.id, null)}
                         className="cursor-pointer text-lg font-semibold leading-snug hover:text-amber-500"
                       >
                         {novel.title}
                       </h2>
-                      {novel.title_raw && novel.title_raw !== novel.title && (
+                      {novel.title_raw &&
+                        novel.title_raw !== novel.title &&
+                        novel.title_raw !== novel.slug && (
                         <p className={`mt-1 text-xs line-clamp-1 ${themeStyle.muted}`}>
                           {novel.title_raw}
                         </p>
                       )}
                       {novel.author && (
-                        <p className={`mt-2 text-xs ${themeStyle.muted}`}>作者：{novel.author}</p>
+                        <p className={`mt-1.5 text-xs ${themeStyle.muted}`}>作者：{novel.author}</p>
                       )}
                       {novel.description && (
-                        <p className={`mt-3 text-sm line-clamp-3 ${themeStyle.muted}`}>
+                        <p className={`mt-2 text-sm line-clamp-2 ${themeStyle.muted}`}>
                           {novel.description}
                         </p>
                       )}
                     </div>
 
-                    <div className="mt-5 flex items-center justify-between pt-3 border-t border-current/10">
+                    <div className="flex shrink-0 items-center justify-between gap-3 border-t border-current/10 pt-3 sm:flex-col sm:items-end sm:justify-center sm:gap-2 sm:border-t-0 sm:pt-0">
                       <span className={`text-xs ${themeStyle.muted}`}>
                         已譯 {translatedCount} / {novel.chapters.length} 章
                       </span>
@@ -471,6 +473,19 @@ export default function ReaderApp() {
                 {currentNovel.author && (
                   <p className={`mt-2 text-sm ${themeStyle.muted}`}>作者：{currentNovel.author}</p>
                 )}
+                {currentNovel.source_url && (
+                  <p className={`mt-1 text-sm ${themeStyle.muted}`}>
+                    原文網址：
+                    <a
+                      href={currentNovel.source_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="break-all text-amber-500 hover:underline"
+                    >
+                      {currentNovel.source_url}
+                    </a>
+                  </p>
+                )}
               </div>
               <div className="flex gap-2">
                 {currentNovel.glossary.length > 0 && (
@@ -506,7 +521,7 @@ export default function ReaderApp() {
           {showGlossary && (
             <div className={`mb-6 rounded-2xl border p-5 ${themeStyle.border} ${themeStyle.card}`}>
               <h2 className="mb-3 font-semibold">專有名稱術語表</h2>
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2">
                 {currentNovel.glossary.map((g, i) => (
                   <div
                     key={`${g.src}-${i}`}
@@ -524,8 +539,8 @@ export default function ReaderApp() {
             <div className={`border-b px-5 py-3 text-sm font-semibold ${themeStyle.border}`}>
               章節目錄（共 {currentNovel.chapters.length} 章）
             </div>
-            <div className={`divide-y ${themeStyle.border}`}>
-              {currentNovel.chapters.map((ch) => {
+            {(() => {
+              const renderChapterRow = (ch: NovelSummary["chapters"][number]) => {
                 const isLastRead = progressMap[currentNovel.id] === ch.index;
                 return (
                   <button
@@ -556,8 +571,59 @@ export default function ReaderApp() {
                     </div>
                   </button>
                 );
-              })}
-            </div>
+              };
+
+              const sections = currentNovel.sections;
+              if (!sections || sections.length === 0) {
+                return (
+                  <div className={`divide-y ${themeStyle.border}`}>
+                    {currentNovel.chapters.map(renderChapterRow)}
+                  </div>
+                );
+              }
+
+              const assigned = new Set<number>();
+              const groups = sections
+                .map((sec) => {
+                  const items = currentNovel.chapters.filter((ch) => {
+                    if (assigned.has(ch.index)) return false;
+                    const geStart = sec.start === undefined || ch.index >= sec.start;
+                    const leEnd = sec.end === undefined || ch.index <= sec.end;
+                    if (geStart && leEnd) {
+                      assigned.add(ch.index);
+                      return true;
+                    }
+                    return false;
+                  });
+                  return { title: sec.title, chapters: items };
+                })
+                .filter((g) => g.chapters.length > 0);
+
+              const uncategorized = currentNovel.chapters.filter((ch) => !assigned.has(ch.index));
+              if (uncategorized.length > 0) {
+                groups.push({ title: "其他", chapters: uncategorized });
+              }
+
+              return (
+                <div className={`divide-y ${themeStyle.border}`}>
+                  {groups.map((group, gi) => (
+                    <section key={`${group.title}-${gi}`}>
+                      <div
+                        className={`flex items-center justify-between border-b bg-current/[0.04] px-5 py-2.5 text-sm font-semibold ${themeStyle.border}`}
+                      >
+                        <span className="text-amber-500">{group.title}</span>
+                        <span className={`text-xs font-normal ${themeStyle.muted}`}>
+                          {group.chapters.length} 章
+                        </span>
+                      </div>
+                      <div className={`divide-y ${themeStyle.border}`}>
+                        {group.chapters.map(renderChapterRow)}
+                      </div>
+                    </section>
+                  ))}
+                </div>
+              );
+            })()}
           </div>
         </main>
       )}

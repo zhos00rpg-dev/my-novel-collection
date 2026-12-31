@@ -150,9 +150,11 @@ function main() {
         title: meta.title || slug,
         title_raw: meta.title_raw || "",
         author: meta.author || "",
+        source_url: meta.source_url || "",
         description: meta.description || "",
         updated_at: meta.updated_at || "",
         glossary,
+        sections: Array.isArray(meta.sections) ? meta.sections : [],
         chapters: chaptersMeta,
       });
     }

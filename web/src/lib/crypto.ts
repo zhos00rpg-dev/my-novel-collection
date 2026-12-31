@@ -18,15 +18,23 @@ export interface ChapterSummary {
   translated: boolean;
 }
 
+export interface NovelSection {
+  title: string;
+  start?: number;
+  end?: number;
+}
+
 export interface NovelSummary {
   id: string;
   slug: string;
   title: string;
   title_raw: string;
   author: string;
+  source_url?: string;
   description: string;
   updated_at: string;
   glossary: GlossaryEntry[];
+  sections?: NovelSection[];
   chapters: ChapterSummary[];
 }
 
